@@ -5,7 +5,7 @@ import re
 from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.utils import platform
-from kivy.properties import NumericProperty
+from kivy.properties import NumericProperty, StringProperty
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.screenmanager import ScreenManager
 from kivymd.app import MDApp
@@ -13,6 +13,7 @@ from kivymd.uix.screen import MDScreen
 from kivymd.uix.card import MDCard
 from kivymd.uix.label import MDLabel
 
+import progress_logic as pl
 from lesson_logic import build_steps, is_correct
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -68,6 +69,10 @@ class SplashScreen(MDScreen):
 class MenuScreen(MDScreen):
     # .kv fayl shu qiymatga bog'lanadi; o'zgarganda matn o'zi yangilanadi
     total_xp = NumericProperty(0)
+    streak_text = StringProperty("")
+    daily_text = StringProperty("")
+    daily_fraction = NumericProperty(0)
+    continue_text = StringProperty("")
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -109,12 +114,46 @@ class MenuScreen(MDScreen):
             if item not in fixed:
                 fixed.append(item)
         p["completed_lessons"] = fixed
+        pl.ensure_defaults(p)
         self.recalc_total()
+        self.refresh_summary()
 
     def recalc_total(self):
         p = self.progress_data
         p["total_xp"] = p.get("legacy_xp", 0) + sum(p["lesson_xp"].values())
         self.total_xp = p["total_xp"]
+
+    def next_lesson_index(self):
+        """Tugatilmagan birinchi dars (hammasi tugagan bo'lsa None)."""
+        done = self.progress_data["completed_lessons"]
+        for idx, lesson in enumerate(self.lessons_data):
+            if lesson['_id'] not in done:
+                return idx
+        return None
+
+    def refresh_summary(self):
+        """Seriya, kunlik maqsad va 'Davom etish' tugmasi matnlarini yangilaydi."""
+        p = self.progress_data
+        self.streak_text = f"Seriya: {pl.current_streak(p)} kun"
+        got = pl.daily_xp(p)
+        self.daily_text = f"Bugun: {got}/{pl.DAILY_GOAL} XP" + (" - bajarildi!" if got >= pl.DAILY_GOAL else "")
+        self.daily_fraction = pl.daily_fraction(p)
+        if not self.lessons_data:
+            self.continue_text = "Darslar topilmadi"
+            return
+        idx = self.next_lesson_index()
+        if idx is None:
+            self.continue_text = f"Takrorlash: {self.lessons_data[0]['title']}"
+        elif not p["completed_lessons"]:
+            self.continue_text = f"Boshlash: {self.lessons_data[idx]['title']}"
+        else:
+            self.continue_text = f"Davom etish: {self.lessons_data[idx]['title']}"
+
+    def continue_lesson(self):
+        if not self.lessons_data:
+            return
+        idx = self.next_lesson_index()
+        self.start_lesson(0 if idx is None else idx)
 
     def load_progress(self):
         path = data_file_path()
@@ -136,6 +175,7 @@ class MenuScreen(MDScreen):
             print(f"Progress saqlanmadi: {e}")
 
     def on_enter(self):
+        self.refresh_summary()
         self.update_lessons_list()
 
     def update_lessons_list(self):
@@ -296,6 +336,9 @@ class LessonScreen(MDScreen):
             self.correct_count += 1
             xp = 10 if self.attempts == 0 else (5 if self.attempts == 1 else 2)
             self.xp_earned += xp
+            progress = MDApp.get_running_app().menu_screen.progress_data
+            pl.register_activity(progress)
+            pl.add_daily_xp(progress, xp)
             self._set_feedback(f"To'g'ri! +{xp} XP", (0.2, 0.8, 0.4, 1))
             self.ids.check_btn.disabled = True
             self.ids.next_btn.disabled = False
@@ -352,6 +395,7 @@ class LessonScreen(MDScreen):
         if gained > 0:
             progress["lesson_xp"][lesson_id] = self.xp_earned
         menu.recalc_total()
+        menu.refresh_summary()
         menu.save_progress()
 
         result_screen = self.manager.get_screen('result')
@@ -367,6 +411,10 @@ class LessonScreen(MDScreen):
 
     def on_leave(self, *args):
         self._cancel_pending()
+        try:
+            MDApp.get_running_app().menu_screen.save_progress()   # seriya va kunlik ball yo'qolmasin
+        except Exception as e:
+            print(f"Saqlashda xato: {e}")
         try:
             Window.release_all_keyboards()
         except Exception:

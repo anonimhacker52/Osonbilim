@@ -50,10 +50,11 @@
                 spacing: "10dp"
 
                 MDCard:
-                    orientation: "horizontal"
-                    padding: "15dp"
+                    orientation: "vertical"
+                    padding: "12dp"
+                    spacing: "4dp"
                     size_hint_y: None
-                    height: "60dp"
+                    height: "120dp"
                     radius: [15]
                     elevation: 3
                     md_bg_color: (1, 1, 1, 0.9) if app.theme_cls.theme_style == "Light" else (0.2, 0.2, 0.3, 0.9)
@@ -63,6 +64,36 @@
                         font_style: "H6"
                         halign: "center"
                         theme_text_color: "Primary"
+                        size_hint_y: None
+                        height: "28dp"
+
+                    MDLabel:
+                        text: root.streak_text
+                        font_style: "Body2"
+                        halign: "center"
+                        theme_text_color: "Primary"
+                        size_hint_y: None
+                        height: "22dp"
+
+                    MDLabel:
+                        text: root.daily_text
+                        font_style: "Body2"
+                        halign: "center"
+                        theme_text_color: "Primary"
+                        size_hint_y: None
+                        height: "22dp"
+
+                    MDProgressBar:
+                        value: root.daily_fraction
+                        size_hint_y: None
+                        height: "4dp"
+
+                MDRaisedButton:
+                    text: root.continue_text
+                    size_hint_x: 1
+                    size_hint_y: None
+                    height: "48dp"
+                    on_release: root.continue_lesson()
 
                 MDScrollView:
                     MDList:
@@ -254,7 +285,7 @@
                     height: "280dp"
                     
                     MDLabel:
-                        text: "Ushbu APK ilova YouTube platformasidagi https://youtube.com/@osonbilim kanali bilan birga qo'llanishingizni tavsiya qilamiz. Bu dastur aynan 'Oson Bilim' kursi uchun maxsus tayyorlangan.\n\nDasturchi bilan aloqa: t.me/Ali_alivey\n\nUshbu dasturni har doim yangilab boramiz va YouTube'da barcha video darsliklarni qo'shib boramiz."
+                        text: "Ushbu APK ilova YouTube platformasidagi https://youtube.com/@osonbilim kanali bilan birga qo'llanishingizni tavsiya qilamiz. Bu dastur aynan 'Oson Bilim' kursi uchun maxsus tayyorlangan.\n\nDasturchi bilan aloqa: Abdurashidovkhotambek@gmail.com\n\nUshbu dasturni har doim yangilab boramiz va YouTube'da barcha video darsliklarni qo'shib boramiz."
                         font_style: "Body1"
                         halign: "center"
                 
