@@ -27,7 +27,61 @@ def ensure_defaults(p):
     daily = p.setdefault("daily", {})
     daily.setdefault("day", "")
     daily.setdefault("xp", 0)
+    p.setdefault("mistakes", {})
+    stats = p.setdefault("stats", {})
+    stats.setdefault("correct", 0)
+    stats.setdefault("wrong", 0)
+    p.setdefault("history", {})
     return p
+
+
+def record_answer(p, ok):
+    """Statistika uchun: to'g'ri/noto'g'ri javoblar soni."""
+    key = "correct" if ok else "wrong"
+    p["stats"][key] += 1
+
+
+def accuracy(p):
+    """To'g'ri javoblar foizi (hali javob yo'q bo'lsa None)."""
+    c, w = p["stats"]["correct"], p["stats"]["wrong"]
+    return None if c + w == 0 else round(100.0 * c / (c + w))
+
+
+def record_xp_history(p, xp, today=None):
+    """Kunlar bo'yicha XP (so'nggi 7 kun grafigi uchun)."""
+    today = today or today_str()
+    h = p["history"]
+    h[today] = h.get(today, 0) + xp
+    if len(h) > 60:
+        for old in sorted(h)[:len(h) - 60]:
+            del h[old]
+
+
+def last_days(p, n=7, today=None):
+    """[(sana, xp), ...] eng eskisidan boshlab, oxirgi n kun."""
+    now = _parse_day(today or today_str())
+    out = []
+    for back in range(n - 1, -1, -1):
+        d = (now - datetime.timedelta(days=back)).isoformat()
+        out.append((d, p["history"].get(d, 0)))
+    return out
+
+
+def mistake_key(example):
+    from lesson_logic import clean_text
+    return clean_text(example["en"])
+
+
+def add_mistake(p, lesson_id, example):
+    """Xato yozilgan misolni takrorlash ro'yxatiga qo'shadi."""
+    key = mistake_key(example)
+    item = p["mistakes"].setdefault(
+        key, {"uz": example["uz"], "en": example["en"], "lesson": lesson_id, "count": 0})
+    item["count"] += 1
+
+
+def remove_mistake(p, key):
+    p["mistakes"].pop(key, None)
 
 
 def register_activity(p, today=None):
