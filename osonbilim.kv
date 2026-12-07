@@ -42,7 +42,7 @@
                 title: "Oson Bilim"
                 elevation: 4
                 md_bg_color: app.theme_cls.primary_color
-                right_action_items: [["theme-light-dark", lambda x: app.toggle_theme()], ["information", lambda x: app.go_to('info')]]
+                right_action_items: [["book-open-variant", lambda x: app.go_to('dictionary')], ["theme-light-dark", lambda x: app.toggle_theme()], ["information", lambda x: app.go_to('info')]]
 
             MDBoxLayout:
                 orientation: "vertical"
@@ -108,6 +108,7 @@
             title: "Dars"
             elevation: 4
             left_action_items: [["arrow-left", lambda x: root.go_back()]]
+            right_action_items: [["lightbulb-on-outline", lambda x: root.show_hint()]]
         
         MDBoxLayout:
             orientation: "vertical"
@@ -294,3 +295,41 @@
                     size_hint_y: None
                     height: "50dp"
                     on_release: app.open_link("https://youtube.com/@osonbilim")
+
+<DictionaryScreen>:
+    MDBoxLayout:
+        orientation: "vertical"
+
+        MDTopAppBar:
+            title: "Lug'at"
+            elevation: 4
+            left_action_items: [["arrow-left", lambda x: app.go_to('menu')]]
+
+        MDBoxLayout:
+            orientation: "vertical"
+            padding: "10dp"
+            spacing: "10dp"
+
+            MDTextField:
+                id: search_input
+                hint_text: "Qidirish (o'zbekcha yoki inglizcha)"
+                mode: "rectangle"
+                size_hint_y: None
+                height: "60dp"
+                on_text: root.refresh(self.text)
+
+            MDLabel:
+                id: dict_info
+                text: ""
+                font_style: "Body2"
+                theme_text_color: "Secondary"
+                size_hint_y: None
+                height: "40dp"
+
+            MDScrollView:
+                MDBoxLayout:
+                    id: dict_list
+                    orientation: "vertical"
+                    spacing: "8dp"
+                    size_hint_y: None
+                    height: self.minimum_height

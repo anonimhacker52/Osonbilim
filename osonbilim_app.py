@@ -260,12 +260,25 @@ class LessonScreen(MDScreen):
         self.answered = False      # shu misolga to'g'ri javob berilganmi
         self.finished = False
         self._pending = None       # 1.2 soniyadan keyingi avtomatik o'tish
+        self.hint_used = False     # shu misolda maslahat ishlatilganmi
 
     # ---- yordamchi ----
     def _cancel_pending(self):
         if self._pending is not None:
             self._pending.cancel()
             self._pending = None
+
+    def show_hint(self):
+        """Maslahat: har so'zning faqat birinchi harfi ko'rsatiladi (bu mashq uchun ball 5 dan oshmaydi)."""
+        if self.finished or not self.steps:
+            return
+        step = self.steps[self.step_idx]
+        if step[0] != 'example' or self.answered:
+            self._set_feedback("Maslahat mashq vaqtida kerak bo'ladi", (0.2, 0.5, 0.9, 1))
+            return
+        self.hint_used = True
+        self._set_feedback("Maslahat: " + pl.hint_text(step[1]['en']) + "\n(bu mashq uchun ball 5 dan oshmaydi)",
+                           (0.2, 0.5, 0.9, 1))
 
     def _set_feedback(self, text, color):
         self.ids.feedback.text = text
@@ -293,6 +306,7 @@ class LessonScreen(MDScreen):
         words = self.lesson_data['words']
         self.attempts = 0
         self.answered = False
+        self.hint_used = False
         self.ids.answer_input.text = ""
         self.ids.feedback.text = ""
         self.ids.progress_bar.value = (self.step_idx / len(self.steps)) * 100
@@ -335,6 +349,8 @@ class LessonScreen(MDScreen):
             self.answered = True
             self.correct_count += 1
             xp = 10 if self.attempts == 0 else (5 if self.attempts == 1 else 2)
+            if self.hint_used:
+                xp = min(xp, 5)
             self.xp_earned += xp
             progress = MDApp.get_running_app().menu_screen.progress_data
             pl.register_activity(progress)
@@ -446,6 +462,64 @@ class ResultScreen(MDScreen):
         self.manager.current = 'menu'
 
 
+class DictionaryScreen(MDScreen):
+    """Lug'at: tugatilgan darslardagi so'zlar va qidiruv."""
+    MAX_ROWS = 80
+
+    def on_enter(self):
+        self.refresh(self.ids.search_input.text)
+
+    def collect_words(self):
+        menu = MDApp.get_running_app().menu_screen
+        done = menu.progress_data["completed_lessons"]
+        seen = set()
+        words = []
+        for lesson in menu.lessons_data:
+            if lesson['_id'] not in done:
+                continue
+            for w in lesson['words']:
+                key = (w['uz'].strip().lower(), w['en'].strip().lower())
+                if key not in seen:
+                    seen.add(key)
+                    words.append(w)
+        return words
+
+    def refresh(self, query=""):
+        if 'dict_list' not in self.ids:
+            return
+        box = self.ids.dict_list
+        box.clear_widgets()
+        words = self.collect_words()
+        if not words:
+            self.ids.dict_info.text = "Hozircha so'z yo'q. Darsni tugatganingizdan keyin so'zlar shu yerda paydo bo'ladi."
+            return
+        q = (query or "").strip().lower()
+        found = [w for w in words if not q or q in w['uz'].lower() or q in w['en'].lower()]
+        info = f"{len(found)} ta so'z"
+        if len(found) > self.MAX_ROWS:
+            info += f" (dastlabki {self.MAX_ROWS} tasi; qidiruvdan foydalaning)"
+        self.ids.dict_info.text = info
+
+        is_light = MDApp.get_running_app().theme_cls.theme_style == "Light"
+        bg = (1, 1, 1, 0.9) if is_light else (0.2, 0.2, 0.3, 0.9)
+        for w in found[:self.MAX_ROWS]:
+            row = MDCard(
+                orientation="horizontal",
+                padding="14dp",
+                size_hint_y=None,
+                height="60dp",
+                radius=[12],
+                elevation=2,
+                md_bg_color=bg,
+            )
+            row.add_widget(MDLabel(
+                text=f"{w['uz']}  -  {w['en']}",
+                font_style="Body1",
+                theme_text_color="Primary",
+            ))
+            box.add_widget(row)
+
+
 class InfoScreen(MDScreen):
     pass
 
@@ -470,12 +544,13 @@ class OsonBilimApp(MDApp):
         sm.add_widget(LessonScreen(name='lesson'))
         sm.add_widget(ResultScreen(name='result'))
         sm.add_widget(InfoScreen(name='info'))
+        sm.add_widget(DictionaryScreen(name='dictionary'))
         return sm
 
     def on_back_key(self, window, key, *args):
         """Orqaga tugmasi: ichki ekranlardan menyuga qaytadi, menyuda ilovadan chiqadi."""
         if key == 27 and self.root is not None:
-            if self.root.current in ('lesson', 'result', 'info'):
+            if self.root.current in ('lesson', 'result', 'info', 'dictionary'):
                 self.root.current = 'menu'
                 return True
         return False

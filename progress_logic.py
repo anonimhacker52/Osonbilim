@@ -72,3 +72,13 @@ def daily_xp(p, today=None):
 
 def daily_fraction(p, today=None):
     return min(100.0, 100.0 * daily_xp(p, today) / DAILY_GOAL)
+
+
+def hint_text(english):
+    """"Hello, my friend." -> "3 ta so'z: H____ m_ f_____" (har so'zning faqat birinchi harfi)."""
+    cleaned = english
+    for mark in ",.?!;:":
+        cleaned = cleaned.replace(mark, " ")
+    words = [w for w in cleaned.split() if w]
+    shown = [w[0] + "_" * (len(w) - 1) for w in words]
+    return f"{len(words)} ta so'z: " + " ".join(shown)
