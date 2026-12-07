@@ -42,6 +42,22 @@ jobs:
           key: buildozer-${{ hashFiles('buildozer.spec') }}
           restore-keys: buildozer-
 
+      - name: Android SDK tayyorlash (build-tools xatosini oldini oladi)
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$HOME/.buildozer/android/platform"
+          if [ ! -d "$SDK/build-tools" ] || [ -L "$SDK" ]; then
+            rm -rf "$SDK"
+            ln -s "$ANDROID_HOME" "$SDK"
+          fi
+          # Buildozer sdkmanager'ni eski joydan qidiradi
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          for t in sdkmanager avdmanager; do
+            ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/$t" "$ANDROID_HOME/tools/bin/$t"
+          done
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          ls "$ANDROID_HOME/build-tools"
+
       - name: APK yig'ish
         run: buildozer -v android debug
 
