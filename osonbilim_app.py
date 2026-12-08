@@ -15,6 +15,7 @@ from kivymd.uix.label import MDLabel
 
 import progress_logic as pl
 from lesson_logic import build_steps, is_correct
+from story_screen import StoryScreen
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -120,7 +121,8 @@ class MenuScreen(MDScreen):
 
     def recalc_total(self):
         p = self.progress_data
-        p["total_xp"] = p.get("legacy_xp", 0) + sum(p["lesson_xp"].values())
+        p["total_xp"] = (p.get("legacy_xp", 0) + sum(p["lesson_xp"].values())
+                         + sum(p.get("story_xp", {}).values()))
         self.total_xp = p["total_xp"]
 
     def next_lesson_index(self):
@@ -442,6 +444,11 @@ class LessonScreen(MDScreen):
 
 
 class ResultScreen(MDScreen):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.story_text = ""
+        self.lesson_id = None
+
     def show_result(self, lesson, correct, total, xp, gained, best):
         self.ids.result_title.text = f"{lesson['title']} tugadi!"
         if gained > 0:
@@ -450,13 +457,25 @@ class ResultScreen(MDScreen):
             ball = f"Ball oshmadi (eng yaxshi natija: {best} XP)"
         self.ids.result_stats.text = f"To'g'ri: {correct}/{total}\n{ball}"
 
+        # Hikoya alohida ekranda o'qiladi (mikrofon bilan). O'tkazib yuborilsa ball berilmaydi.
+        self.lesson_id = lesson['_id']
         story = lesson.get('story')
         if story and story.get('text'):
-            self.ids.story_section.opacity = 1
-            self.ids.story_text.text = story['text']
+            self.story_text = story['text']
+            self.ids.story_btn.disabled = False
+            self.ids.story_btn.opacity = 1
+            self.ids.skip_btn.text = "Hikoyani o'tkazib yuborish"
         else:
-            self.ids.story_section.opacity = 0
-            self.ids.story_text.text = ""
+            self.story_text = ""
+            self.ids.story_btn.disabled = True
+            self.ids.story_btn.opacity = 0
+            self.ids.skip_btn.text = "Asosiy menyu"
+
+    def open_story(self):
+        if not self.story_text:
+            return
+        self.manager.get_screen('story').set_story(self.story_text, self.lesson_id)
+        self.manager.current = 'story'
 
     def skip_story(self):
         self.manager.current = 'menu'
@@ -543,6 +562,7 @@ class OsonBilimApp(MDApp):
         sm.add_widget(self.menu_screen)
         sm.add_widget(LessonScreen(name='lesson'))
         sm.add_widget(ResultScreen(name='result'))
+        sm.add_widget(StoryScreen(name='story'))
         sm.add_widget(InfoScreen(name='info'))
         sm.add_widget(DictionaryScreen(name='dictionary'))
         return sm
@@ -550,6 +570,9 @@ class OsonBilimApp(MDApp):
     def on_back_key(self, window, key, *args):
         """Orqaga tugmasi: ichki ekranlardan menyuga qaytadi, menyuda ilovadan chiqadi."""
         if key == 27 and self.root is not None:
+            if self.root.current == 'story':
+                self.root.current = 'result'
+                return True
             if self.root.current in ('lesson', 'result', 'info', 'dictionary'):
                 self.root.current = 'menu'
                 return True

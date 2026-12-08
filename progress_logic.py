@@ -6,6 +6,10 @@ import datetime
 
 DAILY_GOAL = 50  # kuniga necha XP
 
+# Hikoyani ovoz chiqarib o'qish uchun ball. O'tkazib yuborilsa ball berilmaydi.
+STORY_XP_CLEAN = 30          # talaffuzda xato yo'q
+STORY_XP_WITH_MISTAKES = 10  # xatolar bor
+
 
 def today_str():
     return datetime.date.today().isoformat()
@@ -32,7 +36,13 @@ def ensure_defaults(p):
     stats.setdefault("correct", 0)
     stats.setdefault("wrong", 0)
     p.setdefault("history", {})
+    p.setdefault("story_xp", {})
     return p
+
+
+def story_xp(errors):
+    """Hikoya uchun ball: xatosiz o'qilsa katta, xato bo'lsa kichikroq."""
+    return STORY_XP_CLEAN if errors == 0 else STORY_XP_WITH_MISTAKES
 
 
 def record_answer(p, ok):

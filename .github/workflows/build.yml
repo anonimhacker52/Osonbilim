@@ -58,6 +58,11 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ls "$ANDROID_HOME/build-tools"
 
+      - name: Darslar va hikoya mantiqini tekshirish
+        run: |
+          python tools/validate_lessons.py || true
+          python tools/test_speech_logic.py
+
       - name: APK yig'ish
         run: buildozer -v android debug
 
