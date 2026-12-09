@@ -20,7 +20,7 @@
       ]
     },
     {
-      "uz": "uhlamoq",
+      "uz": "uxlamoq",
       "en": "sleep",
       "examples": [
         {"uz": "Men uyda uxlayman. U uyda uxlaydi.", "en": "I sleep at home. He sleeps at home."},
@@ -79,7 +79,7 @@
       "examples": [
         {"uz": "Men ishga har doim piyoda boraman.", "en": "I always walk to work."},
         {"uz": "Qorong'ida piyoda yurmang.", "en": "Do not walk in the dark."},
-        {"uz": "Menda mashina yo'q. Uyg'a piyoda boraman.", "en": "I do not have a car. I walk home."}
+        {"uz": "Menda mashina yo'q. Uyga piyoda boraman.", "en": "I do not have a car. I walk home."}
       ]
     },
     {

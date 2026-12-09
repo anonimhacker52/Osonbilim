@@ -44,61 +44,93 @@
                 md_bg_color: app.theme_cls.primary_color
                 right_action_items: [["book-open-variant", lambda x: app.go_to('dictionary')], ["theme-light-dark", lambda x: app.toggle_theme()], ["information", lambda x: app.go_to('info')]]
 
-            MDBoxLayout:
-                orientation: "vertical"
-                padding: "10dp"
-                spacing: "10dp"
+            Carousel:
+                direction: "right"
+                loop: False
 
-                MDCard:
+                MDBoxLayout:
                     orientation: "vertical"
-                    padding: "12dp"
-                    spacing: "4dp"
-                    size_hint_y: None
-                    height: "120dp"
-                    radius: [15]
-                    elevation: 3
-                    md_bg_color: (1, 1, 1, 0.9) if app.theme_cls.theme_style == "Light" else (0.2, 0.2, 0.3, 0.9)
+                    padding: "10dp"
+                    spacing: "10dp"
 
                     MDLabel:
-                        text: f"Jami ball: {root.total_xp} XP"
-                        font_style: "H6"
+                        text: "[b]Darslar[/b]   |   Hikoyalar  >"
+                        markup: True
+                        font_style: "Caption"
+                        theme_text_color: "Secondary"
                         halign: "center"
-                        theme_text_color: "Primary"
                         size_hint_y: None
-                        height: "28dp"
+                        height: "20dp"
+
+                    MDCard:
+                        orientation: "vertical"
+                        padding: "12dp"
+                        spacing: "4dp"
+                        size_hint_y: None
+                        height: "120dp"
+                        radius: [15]
+                        elevation: 3
+                        md_bg_color: (1, 1, 1, 0.9) if app.theme_cls.theme_style == "Light" else (0.2, 0.2, 0.3, 0.9)
+
+                        MDLabel:
+                            text: f"Jami ball: {root.total_xp} XP"
+                            font_style: "H6"
+                            halign: "center"
+                            theme_text_color: "Primary"
+                            size_hint_y: None
+                            height: "28dp"
+
+                        MDLabel:
+                            text: root.streak_text
+                            font_style: "Body2"
+                            halign: "center"
+                            theme_text_color: "Primary"
+                            size_hint_y: None
+                            height: "22dp"
+
+                        MDLabel:
+                            text: root.daily_text
+                            font_style: "Body2"
+                            halign: "center"
+                            theme_text_color: "Primary"
+                            size_hint_y: None
+                            height: "22dp"
+
+                        MDProgressBar:
+                            value: root.daily_fraction
+                            size_hint_y: None
+                            height: "4dp"
+
+                    MDRaisedButton:
+                        text: root.continue_text
+                        size_hint_x: 1
+                        size_hint_y: None
+                        height: "48dp"
+                        on_release: root.continue_lesson()
+
+                    MDScrollView:
+                        MDList:
+                            id: lessons_list
+                            padding: 0
+
+                MDBoxLayout:
+                    orientation: "vertical"
+                    padding: "10dp"
+                    spacing: "10dp"
 
                     MDLabel:
-                        text: root.streak_text
-                        font_style: "Body2"
+                        text: "<  Darslar   |   [b]Hikoyalar[/b]"
+                        markup: True
+                        font_style: "Caption"
+                        theme_text_color: "Secondary"
                         halign: "center"
-                        theme_text_color: "Primary"
                         size_hint_y: None
-                        height: "22dp"
+                        height: "20dp"
 
-                    MDLabel:
-                        text: root.daily_text
-                        font_style: "Body2"
-                        halign: "center"
-                        theme_text_color: "Primary"
-                        size_hint_y: None
-                        height: "22dp"
-
-                    MDProgressBar:
-                        value: root.daily_fraction
-                        size_hint_y: None
-                        height: "4dp"
-
-                MDRaisedButton:
-                    text: root.continue_text
-                    size_hint_x: 1
-                    size_hint_y: None
-                    height: "48dp"
-                    on_release: root.continue_lesson()
-
-                MDScrollView:
-                    MDList:
-                        id: lessons_list
-                        padding: 0
+                    MDScrollView:
+                        MDList:
+                            id: stories_list
+                            padding: 0
 
 <LessonScreen>:
     MDBoxLayout:
@@ -241,7 +273,7 @@
         orientation: "vertical"
 
         MDTopAppBar:
-            title: "Hikoya"
+            title: root.title_text
             elevation: 4
             left_action_items: [["arrow-left", lambda x: root.go_back()]]
 
@@ -258,7 +290,7 @@
 
                 MDScrollView:
                     MDLabel:
-                        text: root.story_text
+                        text: root.shown_text
                         font_style: "Body1"
                         theme_text_color: "Primary"
                         size_hint_y: None
@@ -280,7 +312,7 @@
 
                 MDScrollView:
                     MDLabel:
-                        text: root.reading_markup if root.reading_markup else "Mikrofon tugmasini bosib, hikoyani ovoz chiqarib o'qing."
+                        text: root.reading_markup if root.reading_markup else ("Mikrofon tugmasini bosib, hikoyani ovoz chiqarib o'qing." if root.has_story else "")
                         markup: True
                         font_style: "Body1"
                         theme_text_color: "Primary"
@@ -325,6 +357,8 @@
                 MDFloatingActionButton:
                     icon: "microphone"
                     md_bg_color: (0.85, 0.2, 0.2, 1) if root.listening else app.theme_cls.primary_color
+                    disabled: not root.has_story
+                    opacity: 1 if root.has_story else 0.3
                     on_press: root.mic_down()
 
                 Widget:

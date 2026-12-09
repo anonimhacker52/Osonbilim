@@ -22,6 +22,7 @@ from kivy.utils import platform
 LANGUAGE = "en-US"
 MAX_IDLE_RESTARTS = 6        # ketma-ket shuncha marta hech narsa eshitilmasa, to'xtaymiz
 SILENCE_MS = 4000            # jim qolish chegarasi (hamma telefon e'tiborga olmaydi)
+MUTE_BEEP = True             # tinglash boshlanishi/tugashidagi "tiq" ovozini o'chirish (False = o'chirmaslik)
 
 ERROR_TEXTS = {
     1: "Internet sekin. Qayta urinib ko'ring.",
@@ -67,6 +68,12 @@ if platform == "android":
         Intent = autoclass("android.content.Intent")
         PythonActivity = autoclass("org.kivy.android.PythonActivity")
         _ANDROID_OK = True
+        try:
+            AudioManager = autoclass("android.media.AudioManager")
+            Context = autoclass("android.content.Context")
+        except Exception as e:
+            AudioManager = Context = None
+            print("AudioManager yuklanmadi (tiq ovozi o'chirilmaydi): %s" % e)
     except Exception as e:
         print("Android ovoz tanish kutubxonalari yuklanmadi: %s" % e)
 
@@ -138,6 +145,57 @@ if _ANDROID_OK:
         def onEvent(self, event_type, params):
             pass
 
+    class _BeepMuter:
+        """Tinglashdagi "tiq" ovozini o'chiradi.
+
+        Ovoz telefonning ovoz tanish xizmatidan keladi. Shuning uchun tinglash davomida
+        media ovozi vaqtincha o'chiriladi va keyin ALBATTA qaytariladi. Foydalanuvchi
+        media ovozini o'zi o'chirib qo'ygan bo'lsa, unga tegmaydi. Telefon bu usulga
+        bo'ysunmasa (tizim ovozi), "tiq" eshitiladi, boshqa zarar yo'q.
+        """
+
+        def __init__(self, activity):
+            self._audio = None
+            self._muted = False
+            if AudioManager is None or Context is None:
+                return
+            try:
+                self._audio = activity.getSystemService(Context.AUDIO_SERVICE)
+            except Exception as e:
+                print("AudioManager olinmadi: %s" % e)
+
+        def mute(self):
+            if not MUTE_BEEP or self._audio is None or self._muted:
+                return
+            try:
+                stream = AudioManager.STREAM_MUSIC
+                try:
+                    already = bool(self._audio.isStreamMute(stream))   # Android 6+
+                except Exception:
+                    already = False
+                if already:
+                    return                       # foydalanuvchi o'zi o'chirgan: tegmaymiz
+                try:
+                    self._audio.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, 0)
+                except Exception:
+                    self._audio.setStreamMute(stream, True)           # eski Android
+                self._muted = True
+            except Exception as e:
+                print("Ovozni o'chirib bo'lmadi: %s" % e)
+
+        def restore(self):
+            if not self._muted:
+                return
+            self._muted = False
+            try:
+                stream = AudioManager.STREAM_MUSIC
+                try:
+                    self._audio.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0)
+                except Exception:
+                    self._audio.setStreamMute(stream, False)
+            except Exception as e:
+                print("Ovozni qaytarib bo'lmadi: %s" % e)
+
     class AndroidRecognizer:
         def __init__(self, on_text, on_state, on_error):
             self._on_text = on_text
@@ -152,7 +210,9 @@ if _ANDROID_OK:
             self._intent = None
             self._listener = None
             self._release_event = None
+            self._unmute_event = None
             self._activity = PythonActivity.mActivity
+            self._muter = _BeepMuter(self._activity)
 
         # ---- Kivy oqimidan chaqiriladigan funksiyalar ----
         def reset(self):
@@ -164,6 +224,8 @@ if _ANDROID_OK:
             if self.active:
                 return
             self._cancel_release()
+            self._cancel_unmute()
+            self._muter.mute()                 # "tiq" ovozi chiqmasligi uchun
             self._idle = 0
             self.active = True
             if self._stopping:
@@ -192,10 +254,13 @@ if _ANDROID_OK:
             self._on_state(False)
             self._stop_ui()                    # yakuniy natija onResults ga keladi
             self._release_later(3.0)
+            self._unmute_later(3.0)            # natija kelsa, ancha oldin qaytariladi
 
         def shutdown(self):
             self.active = False
             self._cancel_release()
+            self._cancel_unmute()
+            self._muter.restore()              # ilova to'xtasa ham ovoz qaytadi
             self._destroy_ui()
 
         # ---- ruxsat ----
@@ -221,6 +286,7 @@ if _ANDROID_OK:
         def _permission_granted(self):
             # Ruxsat oynasi ochilganda barmoq tugmadan ajraydi, shuning uchun o'zi boshlamaymiz
             self.active = False
+            self._unmute_later(0.1)
             self._on_state(False)
             self._on_error("Ruxsat berildi. Endi mikrofon tugmasini bosib turib o'qing.")
 
@@ -310,11 +376,13 @@ if _ANDROID_OK:
                 self._restart()
             else:
                 self._release_later(0.5)
+                self._unmute_later(0.6)        # yakuniy "tiq" ham eshitilmasin
 
         def _handle_error(self, code):
             self._stopping = False
             if not self.active:
                 self._release_later(0.5)
+                self._unmute_later(0.6)
                 return
             if code in (6, 7):                 # nutq eshitilmadi / tanilmadi
                 self._idle += 1
@@ -346,10 +414,20 @@ if _ANDROID_OK:
                 self._release_event.cancel()
                 self._release_event = None
 
+        def _unmute_later(self, delay):
+            self._cancel_unmute()
+            self._unmute_event = Clock.schedule_once(lambda dt: self._muter.restore(), delay)
+
+        def _cancel_unmute(self):
+            if self._unmute_event is not None:
+                self._unmute_event.cancel()
+                self._unmute_event = None
+
         def _fail(self, message):
             self.active = False
             self._cancel_ui()
             self._release_later(1.0)
+            self._unmute_later(0.6)
             self._on_state(False)
             self._on_error(message)
 

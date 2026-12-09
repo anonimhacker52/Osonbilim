@@ -15,6 +15,7 @@ from kivymd.uix.label import MDLabel
 
 import progress_logic as pl
 from lesson_logic import build_steps, is_correct
+from story_list import story_entries, story_text
 from story_screen import StoryScreen
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -179,6 +180,7 @@ class MenuScreen(MDScreen):
     def on_enter(self):
         self.refresh_summary()
         self.update_lessons_list()
+        self.update_stories_list()
 
     def update_lessons_list(self):
         lessons_list = self.ids.lessons_list
@@ -241,6 +243,65 @@ class MenuScreen(MDScreen):
         lesson_screen = self.manager.get_screen('lesson')
         lesson_screen.load_lesson(idx)
         self.manager.current = 'lesson'
+
+    def update_stories_list(self):
+        """Hikoyalar bo'limi: har bir dars uchun bitta kartochka ("1-dars hikoyasi", ...)."""
+        stories_list = self.ids.stories_list
+        stories_list.clear_widgets()
+
+        is_light = MDApp.get_running_app().theme_cls.theme_style == "Light"
+        normal_title = (0.1, 0.1, 0.1, 1) if is_light else (1, 1, 1, 1)
+        normal_sub = (0.4, 0.4, 0.4, 1) if is_light else (0.8, 0.8, 0.8, 1)
+        white = (1, 1, 1, 1)
+
+        for entry in story_entries(self.lessons_data, self.progress_data.get("story_xp", {})):
+            done = entry["best_xp"] > 0
+            if done:
+                bg = (0.2, 0.7, 0.3, 1)
+            elif is_light:
+                bg = (1, 1, 1, 0.9)
+            else:
+                bg = (0.2, 0.2, 0.3, 0.9)
+
+            if not entry["has_story"]:
+                note = "Hikoya yo'q"
+            elif done:
+                note = f"Eng yaxshi natija: {entry['best_xp']} XP"
+            else:
+                note = "Mikrofon bilan o'qing"
+
+            card = LessonCard(
+                orientation="vertical",
+                padding="15dp",
+                spacing="5dp",
+                size_hint_y=None,
+                height="80dp",
+                radius=[15],
+                elevation=3,
+                md_bg_color=bg,
+            )
+            card.add_widget(MDLabel(
+                text=entry["title"],
+                font_style="H6",
+                theme_text_color="Custom",
+                text_color=white if done else normal_title,
+            ))
+            card.add_widget(MDLabel(
+                text=note,
+                font_style="Body2",
+                theme_text_color="Custom",
+                text_color=(1, 1, 1, 0.8) if done else normal_sub,
+            ))
+            card.bind(on_release=lambda x, idx=entry["index"]: self.open_story(idx))
+            stories_list.add_widget(card)
+
+    def open_story(self, idx):
+        """Hikoyani ochadi. Hikoyasi yo'q darsda "Bu darsda hikoya yo'q." xabari chiqadi."""
+        lesson = self.lessons_data[idx]
+        story_screen = self.manager.get_screen('story')
+        story_screen.set_story(story_text(lesson), lesson['_id'], back_to='menu',
+                               title=f"{lesson['title']} hikoyasi")
+        self.manager.current = 'story'
 
     def get_total_xp(self):
         return self.progress_data["total_xp"]
@@ -571,7 +632,7 @@ class OsonBilimApp(MDApp):
         """Orqaga tugmasi: ichki ekranlardan menyuga qaytadi, menyuda ilovadan chiqadi."""
         if key == 27 and self.root is not None:
             if self.root.current == 'story':
-                self.root.current = 'result'
+                self.root.get_screen('story').go_back()     # menyudan kelgan bo'lsa menyuga, aks holda natijaga
                 return True
             if self.root.current in ('lesson', 'result', 'info', 'dictionary'):
                 self.root.current = 'menu'
@@ -592,6 +653,28 @@ class OsonBilimApp(MDApp):
         # Menyu kartochkalari ranglari yangilansin
         if self.menu_screen is not None:
             self.menu_screen.update_lessons_list()
+            self.menu_screen.update_stories_list()
+
+    def _stop_listening(self):
+        """Mikrofon ishlayotgan bo'lsa to'xtatadi va media ovozini qaytaradi."""
+        try:
+            if self.root is not None and self.root.has_screen('story'):
+                self.root.get_screen('story').force_stop()
+        except Exception as e:
+            print(f"Mikrofonni to'xtatishda xato: {e}")
+
+    def on_pause(self):
+        """Ilova fonga o'tganda (masalan, ruxsat oynasi): mikrofon to'xtaydi, progress saqlanadi."""
+        self._stop_listening()
+        try:
+            if self.menu_screen is not None:
+                self.menu_screen.save_progress()
+        except Exception as e:
+            print(f"Saqlashda xato: {e}")
+        return True    # Android'da ilova yopilib ketmasdan, qaytganda davom etadi
+
+    def on_stop(self):
+        self._stop_listening()
 
     def open_link(self, url):
         open_url(url)

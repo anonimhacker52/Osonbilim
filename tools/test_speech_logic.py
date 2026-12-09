@@ -107,6 +107,40 @@ def test_story_xp_defaults_in_progress():
     assert p["story_xp"] == {}
 
 
+def _load_all_lessons():
+    import glob
+    import json
+    lessons = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "darslar", "*.json"))):
+        with open(f, encoding="utf-8") as fh:
+            d = json.load(fh)
+        d["_id"] = os.path.splitext(os.path.basename(f))[0]
+        lessons.append(d)
+    return lessons
+
+
+def test_story_list_entries():
+    import story_list as st
+    lessons = _load_all_lessons()
+    assert lessons
+    entries = st.story_entries(lessons, {})
+    assert len(entries) == len(lessons)
+    assert all(e["title"].endswith(" hikoyasi") for e in entries)
+    assert all(e["has_story"] == bool(e["text"]) for e in entries)
+    assert any(not e["has_story"] for e in entries)      # hikoyasiz darslar ham ro'yxatda
+    assert any(e["has_story"] for e in entries)
+    assert st.NO_STORY_TEXT == "Bu darsda hikoya yo'q."
+
+
+def test_story_list_best_xp_and_missing_story():
+    import story_list as st
+    lessons = [{"title": "1-dars", "_id": "1-dars", "story": {"text": "Hi."}},
+               {"title": "2-dars", "_id": "2-dars"}]
+    e = st.story_entries(lessons, {"1-dars": 30})
+    assert e[0]["best_xp"] == 30 and e[0]["has_story"]
+    assert e[1]["best_xp"] == 0 and not e[1]["has_story"] and e[1]["text"] == ""
+
+
 if __name__ == "__main__":
     names = [n for n in sorted(globals()) if n.startswith("test_")]
     for name in names:
