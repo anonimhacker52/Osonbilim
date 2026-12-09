@@ -56,6 +56,9 @@ jobs:
             ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/$t" "$ANDROID_HOME/tools/bin/$t"
           done
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          # GitHub runner'da endi faqat API 34+ bor; ilova API 33 talab qiladi
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-33" "build-tools;33.0.2" > /dev/null
+          ls "$ANDROID_HOME/platforms"
           ls "$ANDROID_HOME/build-tools"
 
       - name: Darslar va hikoya mantiqini tekshirish
