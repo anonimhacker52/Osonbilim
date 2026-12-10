@@ -9,7 +9,7 @@ from kivy.properties import NumericProperty, StringProperty
 from kivy.metrics import dp
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.carousel import Carousel
-from kivy.uix.screenmanager import ScreenManager
+from kivy.uix.screenmanager import NoTransition, ScreenManager
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.card import MDCard
@@ -649,7 +649,10 @@ class OsonBilimApp(MDApp):
         Window.softinput_mode = "below_target"
         # Telefonning "orqaga" tugmasini ushlash (Android: 27-kod)
         Window.bind(on_keyboard=self.on_back_key)
-        sm = ScreenManager()
+        # Ekranlar orasida animatsiyasiz o'tish: ba'zi telefonlarda animatsiya paytida
+        # ilova GPU xatosi bilan yopilardi.
+        sm = ScreenManager(transition=NoTransition())
+        sm.bind(current=self._remember_screen)
         sm.add_widget(SplashScreen(name='splash'))
         self.menu_screen = MenuScreen(name='menu')
         sm.add_widget(self.menu_screen)
@@ -686,6 +689,15 @@ class OsonBilimApp(MDApp):
         if self.menu_screen is not None:
             self.menu_screen.update_lessons_list()
             self.menu_screen.update_stories_list()
+
+    def _remember_screen(self, manager, name):
+        """Oxirgi ochilgan ekranni faylga yozadi (qulash bo'lsa xato matnida ko'rinadi)."""
+        try:
+            base = os.environ.get("ANDROID_PRIVATE") or os.path.dirname(os.path.abspath(__file__))
+            with open(os.path.join(base, "last_screen.txt"), "w", encoding="utf-8") as f:
+                f.write(name)
+        except OSError:
+            pass
 
     def _stop_listening(self):
         """Mikrofon ishlayotgan bo'lsa to'xtatadi va media ovozini qaytaradi."""

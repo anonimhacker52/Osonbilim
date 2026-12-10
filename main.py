@@ -12,6 +12,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.environ.get("ANDROID_PRIVATE") or BASE_DIR
 CRASH_LOG = os.path.join(LOG_DIR, "crash.log")
 NATIVE_LOG = os.path.join(LOG_DIR, "native_crash.log")
+SCREEN_LOG = os.path.join(LOG_DIR, "last_screen.txt")
 
 _native_file = None
 
@@ -25,11 +26,18 @@ def read_logs():
                     parts.append(f.read())
         except OSError:
             pass
-    return "\n".join(parts).strip()
+    text = "\n".join(parts).strip()
+    if text:
+        try:
+            with open(SCREEN_LOG, "r", encoding="utf-8") as f:
+                text = "Oxirgi ekran: " + f.read().strip() + "\n" + text
+        except OSError:
+            pass
+    return text
 
 
 def clear_logs():
-    for path in (CRASH_LOG, NATIVE_LOG):
+    for path in (CRASH_LOG, NATIVE_LOG, SCREEN_LOG):
         try:
             if os.path.exists(path):
                 os.remove(path)
@@ -90,6 +98,13 @@ def main():
         # Oxirgi qismi eng muhim (xato odatda oxirida bo'ladi)
         show_log(logs[-4000:])
         return
+
+    # Ba'zi telefonlarning GPU sida multisampling ilovani qulatadi: o'chirib qo'yamiz
+    try:
+        from kivy.config import Config
+        Config.set("graphics", "multisamples", "0")
+    except Exception:
+        pass
 
     global _native_file
     try:
