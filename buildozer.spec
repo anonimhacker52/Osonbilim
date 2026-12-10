@@ -5,7 +5,7 @@ package.domain = org.osonbilim
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,json
 source.exclude_dirs = .git,.github,bin,.buildozer
-version = 1.7
+version = 1.8
 requirements = python3,kivy==2.3.1,kivymd==1.1.1,pillow,pyjnius,android
 orientation = portrait
 fullscreen = 0

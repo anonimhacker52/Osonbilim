@@ -18,6 +18,9 @@ def get_insets():
         if insets is None:
             return None
         sdk = autoclass("android.os.Build$VERSION").SDK_INT
+        if sdk < 35:
+            # Android 14 va eskirida ilova panellar orasida o'zi joylashadi, surish kerak emas
+            return (0, 0, 0, 0)
         if sdk >= 30:
             wtype = autoclass("android.view.WindowInsets$Type")
             ins = insets.getInsets(wtype.systemBars() | wtype.displayCutout())
