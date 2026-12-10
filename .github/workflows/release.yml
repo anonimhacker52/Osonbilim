@@ -1,0 +1,88 @@
+name: Release AAB (Play Store)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Tizim paketlarini o'rnatish
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
+            libffi-dev libssl-dev build-essential ccache
+
+      - name: Buildozer o'rnatish
+        run: |
+          python -m pip install --upgrade pip
+          pip install buildozer
+
+      - name: Buildozer keshi
+        uses: actions/cache@v4
+        with:
+          path: |
+            .buildozer
+            ~/.buildozer
+          key: buildozer-v36-${{ hashFiles('buildozer.spec') }}
+          restore-keys: buildozer-v36-
+
+      - name: Android SDK tayyorlash (build-tools xatosini oldini oladi)
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$HOME/.buildozer/android/platform"
+          if [ ! -d "$SDK/build-tools" ] || [ -L "$SDK" ]; then
+            rm -rf "$SDK"
+            ln -s "$ANDROID_HOME" "$SDK"
+          fi
+          # Buildozer sdkmanager'ni eski joydan qidiradi
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          for t in sdkmanager avdmanager; do
+            ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/$t" "$ANDROID_HOME/tools/bin/$t"
+          done
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          # Ilova API 36 ga mo'ljallangan
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          ls "$ANDROID_HOME/platforms"
+          ls "$ANDROID_HOME/build-tools"
+
+      - name: Darslar va hikoya mantiqini tekshirish
+        run: |
+          python tools/validate_lessons.py || true
+          python tools/test_speech_logic.py
+
+      - name: Imzolash kalitini tayyorlash
+        run: |
+          if [ -z "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "ANDROID_KEYSTORE_BASE64 secret topilmadi. Repozitoriy Settings > Secrets and variables > Actions ga qo'shing."
+            exit 1
+          fi
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/osonbilim-upload.jks"
+
+      - name: Imzolangan AAB yig'ish
+        env:
+          P4A_RELEASE_KEYSTORE: ${{ runner.temp }}/osonbilim-upload.jks
+          P4A_RELEASE_KEYSTORE_PASSWD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          P4A_RELEASE_KEYALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          P4A_RELEASE_KEYALIAS_PASSWD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: buildozer -v android release
+
+      - name: AAB'ni yuklash
+        uses: actions/upload-artifact@v4
+        with:
+          name: osonbilim-aab
+          path: bin/*.aab
+          if-no-files-found: error

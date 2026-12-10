@@ -15,6 +15,7 @@ from kivymd.uix.screen import MDScreen
 from kivymd.uix.card import MDCard
 from kivymd.uix.label import MDLabel
 
+from insets_android import get_insets
 import simple_widgets  # noqa: F401  (kv uchun SimpleButton, MicButton, SimpleProgress)
 import progress_logic as pl
 from lesson_logic import build_steps, is_correct
@@ -654,6 +655,14 @@ class OsonBilimApp(MDApp):
         # ilova GPU xatosi bilan yopilardi.
         sm = ScreenManager(transition=NoTransition())
         sm.bind(current=self._remember_screen)
+        if platform == 'android':
+            # Android 15+: ilova ekran chetigacha chiziladi, status bar va pastki panel
+            # ostida qolib ketmasligi uchun ekranlarni panellar orasiga joylaymiz.
+            sm.size_hint = (None, None)
+            Window.bind(on_size=self._apply_insets)
+            for delay in (0.2, 0.8, 2.0):
+                Clock.schedule_once(self._apply_insets, delay)
+        Window.clearcolor = self.theme_cls.primary_color
         sm.add_widget(SplashScreen(name='splash'))
         self.menu_screen = MenuScreen(name='menu')
         sm.add_widget(self.menu_screen)
@@ -686,10 +695,19 @@ class OsonBilimApp(MDApp):
         else:
             self.theme_cls.theme_style = "Light"
             self.theme_cls.primary_hue = "500"
+        Window.clearcolor = self.theme_cls.primary_color
         # Menyu kartochkalari ranglari yangilansin
         if self.menu_screen is not None:
             self.menu_screen.update_lessons_list()
             self.menu_screen.update_stories_list()
+
+    def _apply_insets(self, *args):
+        if platform != 'android' or self.root is None:
+            return
+        left, top, right, bottom = get_insets() or (0, 0, 0, 0)
+        width, height = Window.size
+        self.root.pos = (left, bottom)
+        self.root.size = (max(width - left - right, 1), max(height - top - bottom, 1))
 
     def _remember_screen(self, manager, name):
         """Oxirgi ochilgan ekranni faylga yozadi (qulash bo'lsa xato matnida ko'rinadi)."""
@@ -707,6 +725,10 @@ class OsonBilimApp(MDApp):
                 self.root.get_screen('story').force_stop()
         except Exception as e:
             print(f"Mikrofonni to'xtatishda xato: {e}")
+
+    def on_resume(self):
+        self._apply_insets()
+        Clock.schedule_once(self._apply_insets, 0.5)
 
     def on_pause(self):
         """Ilova fonga o'tganda (masalan, ruxsat oynasi): mikrofon to'xtaydi, progress saqlanadi."""
