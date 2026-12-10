@@ -3,14 +3,52 @@
 <MDCard>:
     elevation: 0
 
-<MDRaisedButton>:
-    elevation: 0
-
-<MDFloatingActionButton>:
-    elevation: 0
-
 <MDTopAppBar>:
     elevation: 0
+
+<SimpleButton>:
+    orientation: "vertical"
+    padding: "8dp"
+    radius: [12]
+    elevation: 0
+    md_bg_color: app.theme_cls.primary_color
+    opacity: 0.4 if self.disabled else 1
+
+    MDLabel:
+        text: root.text
+        halign: "center"
+        valign: "middle"
+        font_style: "Button"
+        theme_text_color: "Custom"
+        text_color: (1, 1, 1, 1)
+
+<MicButton>:
+    size_hint: None, None
+    size: "64dp", "64dp"
+    radius: [20]
+    elevation: 0
+    md_bg_color: app.theme_cls.primary_color
+
+    MDIcon:
+        icon: "microphone"
+        halign: "center"
+        valign: "middle"
+        font_size: "30sp"
+        theme_text_color: "Custom"
+        text_color: (1, 1, 1, 1)
+
+<SimpleProgress>:
+    canvas:
+        Color:
+            rgba: (0.5, 0.5, 0.5, 0.3)
+        Rectangle:
+            pos: self.pos
+            size: self.size
+        Color:
+            rgba: app.theme_cls.primary_color
+        Rectangle:
+            pos: self.pos
+            size: (self.width * min(max(self.value / self.max, 0), 1) if self.max else 0), self.height
 
 <SplashScreen>:
     MDBoxLayout:
@@ -33,7 +71,7 @@
 
         Widget:
 
-        MDProgressBar:
+        SimpleProgress:
             value: 50
             size_hint_y: None
             height: "4dp"
@@ -110,13 +148,12 @@
                             size_hint_y: None
                             height: "22dp"
 
-                        MDProgressBar:
+                        SimpleProgress:
                             value: root.daily_fraction
                             size_hint_y: None
                             height: "4dp"
 
-                    MDRaisedButton:
-                        elevation: 0
+                    SimpleButton:
                         text: root.continue_text
                         size_hint_x: 1
                         size_hint_y: None
@@ -226,7 +263,7 @@
                 size_hint_y: None
                 height: "60dp"
 
-            MDProgressBar:
+            SimpleProgress:
                 id: progress_bar
                 value: 0
                 size_hint_y: None
@@ -240,13 +277,13 @@
                 size_hint_y: None
                 height: "60dp"
 
-                MDRaisedButton:
+                SimpleButton:
                     id: check_btn
                     text: "Tekshirish"
                     size_hint_x: 0.5
                     on_release: root.check_answer()
 
-                MDRaisedButton:
+                SimpleButton:
                     id: next_btn
                     text: "Keyingi"
                     size_hint_x: 0.5
@@ -276,7 +313,7 @@
 
         Widget:
 
-        MDRaisedButton:
+        SimpleButton:
             id: story_btn
             text: "Hikoyani o'qish (mikrofon)"
             size_hint_x: 1
@@ -284,7 +321,7 @@
             height: "50dp"
             on_release: root.open_story()
 
-        MDRaisedButton:
+        SimpleButton:
             id: skip_btn
             text: "Hikoyani o'tkazib yuborish"
             size_hint_x: 1
@@ -380,9 +417,7 @@
 
                 Widget:
 
-                MDFloatingActionButton:
-                    elevation: 0
-                    icon: "microphone"
+                MicButton:
                     md_bg_color: (0.85, 0.2, 0.2, 1) if root.listening else app.theme_cls.primary_color
                     disabled: not root.has_story
                     opacity: 1 if root.has_story else 0.3
@@ -426,7 +461,7 @@
                         font_style: "Body1"
                         halign: "center"
 
-                MDRaisedButton:
+                SimpleButton:
                     text: "YouTube kanalga o'tish"
                     size_hint_y: None
                     height: "50dp"

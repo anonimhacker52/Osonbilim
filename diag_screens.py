@@ -17,6 +17,8 @@ from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.textfield import MDTextField
 from kivymd.uix.toolbar import MDTopAppBar
 
+from simple_widgets import MicButton, SimpleButton, SimpleProgress
+
 TESTS = [
     ("oddiy", "1. Oddiy Kivy matn"),
     ("label", "2. MDLabel uslublari"),
@@ -27,6 +29,9 @@ TESTS = [
     ("fab", "7. Mikrofon tugmasi (FAB)"),
     ("button", "8. MDRaisedButton"),
     ("progress", "9. MDProgressBar"),
+    ("snew", "12. YANGI tugma"),
+    ("mnew", "13. YANGI mikrofon tugma"),
+    ("pnew", "14. YANGI progress"),
     ("lesson", "10. HAQIQIY dars ekrani"),
     ("story", "11. HAQIQIY hikoya ekrani"),
 ]
@@ -65,6 +70,12 @@ def _content(kind):
         return MDRaisedButton(text="Tugma", elevation=0)
     if kind == "progress":
         return MDProgressBar(value=50, size_hint_y=None, height=dp(4))
+    if kind == "snew":
+        return SimpleButton(text="Yangi tugma", size_hint_y=None, height=dp(50))
+    if kind == "mnew":
+        return MicButton()
+    if kind == "pnew":
+        return SimpleProgress(value=50, size_hint_y=None, height=dp(4))
     return Label(text="?")
 
 

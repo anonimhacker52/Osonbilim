@@ -16,6 +16,7 @@ from kivymd.uix.card import MDCard
 from kivymd.uix.label import MDLabel
 
 import diag_screens
+import simple_widgets  # noqa: F401  (kv uchun SimpleButton, MicButton, SimpleProgress)
 import progress_logic as pl
 from lesson_logic import build_steps, is_correct
 from story_list import story_entries, story_text
