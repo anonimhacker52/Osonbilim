@@ -6,7 +6,9 @@ from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.utils import platform
 from kivy.properties import NumericProperty, StringProperty
+from kivy.metrics import dp
 from kivy.uix.behaviors import ButtonBehavior
+from kivy.uix.carousel import Carousel
 from kivy.uix.screenmanager import ScreenManager
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
@@ -197,9 +199,9 @@ class MenuScreen(MDScreen):
             if is_completed:
                 bg = (0.2, 0.7, 0.3, 1)
             elif is_light:
-                bg = (1, 1, 1, 0.9)
+                bg = (0.94, 0.94, 0.97, 1)
             else:
-                bg = (0.2, 0.2, 0.3, 0.9)
+                bg = (0.2, 0.2, 0.3, 1)
 
             card = LessonCard(
                 orientation="vertical",
@@ -208,7 +210,7 @@ class MenuScreen(MDScreen):
                 size_hint_y=None,
                 height="90dp",
                 radius=[15],
-                elevation=3,
+                elevation=0,
                 md_bg_color=bg,
             )
 
@@ -259,9 +261,9 @@ class MenuScreen(MDScreen):
             if done:
                 bg = (0.2, 0.7, 0.3, 1)
             elif is_light:
-                bg = (1, 1, 1, 0.9)
+                bg = (0.94, 0.94, 0.97, 1)
             else:
-                bg = (0.2, 0.2, 0.3, 0.9)
+                bg = (0.2, 0.2, 0.3, 1)
 
             if not entry["has_story"]:
                 note = "Hikoya yo'q"
@@ -277,7 +279,7 @@ class MenuScreen(MDScreen):
                 size_hint_y=None,
                 height="80dp",
                 radius=[15],
-                elevation=3,
+                elevation=0,
                 md_bg_color=bg,
             )
             card.add_widget(MDLabel(
@@ -581,7 +583,7 @@ class DictionaryScreen(MDScreen):
         self.ids.dict_info.text = info
 
         is_light = MDApp.get_running_app().theme_cls.theme_style == "Light"
-        bg = (1, 1, 1, 0.9) if is_light else (0.2, 0.2, 0.3, 0.9)
+        bg = (0.94, 0.94, 0.97, 1) if is_light else (0.2, 0.2, 0.3, 1)
         for w in found[:self.MAX_ROWS]:
             row = MDCard(
                 orientation="horizontal",
@@ -589,7 +591,7 @@ class DictionaryScreen(MDScreen):
                 size_hint_y=None,
                 height="60dp",
                 radius=[12],
-                elevation=2,
+                elevation=0,
                 md_bg_color=bg,
             )
             row.add_widget(MDLabel(
@@ -598,6 +600,36 @@ class DictionaryScreen(MDScreen):
                 theme_text_color="Primary",
             ))
             box.add_widget(row)
+
+
+class SwipeCarousel(Carousel):
+    """Faqat aniq GORIZONTAL surishni o'zi oladi.
+
+    Oddiy Carousel barmoq biroz yonga og'ishi bilan surishni o'ziga tortib olar va
+    ichidagi ro'yxat (vertikal surish) qotib qolar edi. Bu yerda vertikalga yaqin
+    harakat darrov ichidagi ro'yxatga beriladi, faqat yon tomonga aniq (vertikaldan
+    ikki baravar ko'p) surilgandagina sahifa almashadi.
+    """
+
+    def on_touch_move(self, touch):
+        try:
+            uid = self._get_uid()
+            if (self._touch is touch and touch.grab_current is self
+                    and uid in touch.ud and touch.ud[uid].get('mode') == 'unknown'):
+                dx = abs(touch.x - touch.ox)
+                dy = abs(touch.y - touch.oy)
+                if dy > dp(6) and dy * 1.5 > dx:
+                    # Vertikalga yaqin: ichidagi ro'yxatga beramiz
+                    ev = self._change_touch_mode_ev
+                    if ev is not None:
+                        ev.cancel()
+                    self._change_touch_mode()
+                    return True
+                if dx > self.scroll_distance and dx < dy * 2:
+                    return True   # hali aniq gorizontal emas, kutamiz
+        except Exception:
+            pass
+        return super().on_touch_move(touch)
 
 
 class InfoScreen(MDScreen):

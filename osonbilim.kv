@@ -44,7 +44,7 @@
                 md_bg_color: app.theme_cls.primary_color
                 right_action_items: [["book-open-variant", lambda x: app.go_to('dictionary')], ["theme-light-dark", lambda x: app.toggle_theme()], ["information", lambda x: app.go_to('info')]]
 
-            Carousel:
+            SwipeCarousel:
                 direction: "right"
                 loop: False
 
@@ -69,8 +69,8 @@
                         size_hint_y: None
                         height: "120dp"
                         radius: [15]
-                        elevation: 3
-                        md_bg_color: (1, 1, 1, 0.9) if app.theme_cls.theme_style == "Light" else (0.2, 0.2, 0.3, 0.9)
+                        elevation: 0
+                        md_bg_color: (0.94, 0.94, 0.97, 1) if app.theme_cls.theme_style == "Light" else (0.2, 0.2, 0.3, 1)
 
                         MDLabel:
                             text: f"Jami ball: {root.total_xp} XP"
@@ -102,6 +102,7 @@
                             height: "4dp"
 
                     MDRaisedButton:
+                        elevation: 0
                         text: root.continue_text
                         size_hint_x: 1
                         size_hint_y: None
@@ -109,6 +110,7 @@
                         on_release: root.continue_lesson()
 
                     MDScrollView:
+                        do_scroll_x: False
                         MDList:
                             id: lessons_list
                             padding: 0
@@ -128,6 +130,7 @@
                         height: "20dp"
 
                     MDScrollView:
+                        do_scroll_x: False
                         MDList:
                             id: stories_list
                             padding: 0
@@ -190,6 +193,13 @@
                 id: answer_input
                 hint_text: "Inglizcha tarjimasini yozing..."
                 mode: "rectangle"
+                text_color_normal: (1, 1, 1, 1) if app.theme_cls.theme_style == "Dark" else (0.1, 0.1, 0.1, 1)
+                text_color_focus: (1, 1, 1, 1) if app.theme_cls.theme_style == "Dark" else (0.1, 0.1, 0.1, 1)
+                hint_text_color_normal: (0.75, 0.75, 0.8, 1) if app.theme_cls.theme_style == "Dark" else (0.4, 0.4, 0.4, 1)
+                hint_text_color_focus: (0.8, 0.7, 1, 1) if app.theme_cls.theme_style == "Dark" else app.theme_cls.primary_color
+                line_color_normal: (0.75, 0.75, 0.8, 1) if app.theme_cls.theme_style == "Dark" else (0.4, 0.4, 0.4, 1)
+                line_color_focus: (0.8, 0.7, 1, 1) if app.theme_cls.theme_style == "Dark" else app.theme_cls.primary_color
+                cursor_color: (1, 1, 1, 1) if app.theme_cls.theme_style == "Dark" else (0.1, 0.1, 0.1, 1)
                 size_hint_y: None
                 height: "60dp"
                 on_text_validate: root.check_answer()
@@ -289,6 +299,7 @@
                 size_hint_y: 0.4
 
                 MDScrollView:
+                    do_scroll_x: False
                     MDLabel:
                         text: root.shown_text
                         font_style: "Body1"
@@ -311,6 +322,7 @@
                 size_hint_y: 0.3
 
                 MDScrollView:
+                    do_scroll_x: False
                     MDLabel:
                         text: root.reading_markup if root.reading_markup else ("Mikrofon tugmasini bosib, hikoyani ovoz chiqarib o'qing." if root.has_story else "")
                         markup: True
@@ -373,6 +385,7 @@
             left_action_items: [["arrow-left", lambda x: app.go_to('menu')]]
 
         MDScrollView:
+            do_scroll_x: False
             MDBoxLayout:
                 orientation: "vertical"
                 padding: "20dp"
@@ -422,6 +435,13 @@
                 id: search_input
                 hint_text: "Qidirish (o'zbekcha yoki inglizcha)"
                 mode: "rectangle"
+                text_color_normal: (1, 1, 1, 1) if app.theme_cls.theme_style == "Dark" else (0.1, 0.1, 0.1, 1)
+                text_color_focus: (1, 1, 1, 1) if app.theme_cls.theme_style == "Dark" else (0.1, 0.1, 0.1, 1)
+                hint_text_color_normal: (0.75, 0.75, 0.8, 1) if app.theme_cls.theme_style == "Dark" else (0.4, 0.4, 0.4, 1)
+                hint_text_color_focus: (0.8, 0.7, 1, 1) if app.theme_cls.theme_style == "Dark" else app.theme_cls.primary_color
+                line_color_normal: (0.75, 0.75, 0.8, 1) if app.theme_cls.theme_style == "Dark" else (0.4, 0.4, 0.4, 1)
+                line_color_focus: (0.8, 0.7, 1, 1) if app.theme_cls.theme_style == "Dark" else app.theme_cls.primary_color
+                cursor_color: (1, 1, 1, 1) if app.theme_cls.theme_style == "Dark" else (0.1, 0.1, 0.1, 1)
                 size_hint_y: None
                 height: "60dp"
                 on_text: root.refresh(self.text)
@@ -435,6 +455,7 @@
                 height: "40dp"
 
             MDScrollView:
+                do_scroll_x: False
                 MDBoxLayout:
                     id: dict_list
                     orientation: "vertical"
