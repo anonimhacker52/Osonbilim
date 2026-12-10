@@ -15,7 +15,6 @@ from kivymd.uix.screen import MDScreen
 from kivymd.uix.card import MDCard
 from kivymd.uix.label import MDLabel
 
-import diag_screens
 import simple_widgets  # noqa: F401  (kv uchun SimpleButton, MicButton, SimpleProgress)
 import progress_logic as pl
 from lesson_logic import build_steps, is_correct
@@ -194,13 +193,6 @@ class MenuScreen(MDScreen):
         normal_title = (0.1, 0.1, 0.1, 1) if is_light else (1, 1, 1, 1)
         normal_sub = (0.4, 0.4, 0.4, 1) if is_light else (0.8, 0.8, 0.8, 1)
         white = (1, 1, 1, 1)
-
-        diag = LessonCard(orientation="vertical", padding="15dp", size_hint_y=None, height="60dp",
-                          radius=[15], elevation=0, md_bg_color=(1, 0.85, 0.3, 1))
-        diag.add_widget(MDLabel(text="Tashxis (sinov) - qulashni topish", theme_text_color="Custom",
-                                text_color=(0.1, 0.1, 0.1, 1)))
-        diag.bind(on_release=lambda x: self.manager.__setattr__('current', 'diag'))
-        lessons_list.add_widget(diag)
 
         for idx, lesson in enumerate(self.lessons_data):
             is_completed = lesson['_id'] in self.progress_data["completed_lessons"]
@@ -670,7 +662,6 @@ class OsonBilimApp(MDApp):
         sm.add_widget(StoryScreen(name='story'))
         sm.add_widget(InfoScreen(name='info'))
         sm.add_widget(DictionaryScreen(name='dictionary'))
-        sm.add_widget(diag_screens.build_menu_screen(self.open_diag, lambda *a: self.go_to('menu')))
         return sm
 
     def on_back_key(self, window, key, *args):
@@ -679,26 +670,10 @@ class OsonBilimApp(MDApp):
             if self.root.current == 'story':
                 self.root.get_screen('story').go_back()     # menyudan kelgan bo'lsa menyuga, aks holda natijaga
                 return True
-            if self.root.current.startswith('diag_'):
-                self.root.current = 'diag'
-                return True
-            if self.root.current in ('lesson', 'result', 'info', 'dictionary', 'diag'):
+            if self.root.current in ('lesson', 'result', 'info', 'dictionary'):
                 self.root.current = 'menu'
                 return True
         return False
-
-    def open_diag(self, kind):
-        """Vaqtinchalik tashxis: bitta vidjetni alohida ekranda ochadi."""
-        if kind == 'lesson':
-            self.menu_screen.start_lesson(0)
-        elif kind == 'story':
-            self.menu_screen.open_story(0)
-        else:
-            name = 'diag_' + kind
-            if not self.root.has_screen(name):
-                self.root.add_widget(diag_screens.build_test_screen(
-                    kind, lambda *a: self.go_to('diag')))
-            self.root.current = name
 
     def go_to(self, screen_name):
         """Ekranni almashtirish (kv faylidagi lambda ichida tenglik yozib bo'lmaydi)."""
