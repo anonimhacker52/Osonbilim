@@ -39,8 +39,8 @@ jobs:
           path: |
             .buildozer
             ~/.buildozer
-          key: buildozer-${{ hashFiles('buildozer.spec') }}
-          restore-keys: buildozer-
+          key: buildozer-v36-${{ hashFiles('buildozer.spec') }}
+          restore-keys: buildozer-v36-
 
       - name: Android SDK tayyorlash (build-tools xatosini oldini oladi)
         run: |
