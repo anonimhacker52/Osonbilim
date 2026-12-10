@@ -1,6 +1,8 @@
 name: Release AAB (Play Store)
 
 on:
+  push:
+    branches: [api36]
   workflow_dispatch:
 
 jobs:
