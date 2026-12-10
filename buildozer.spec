@@ -16,7 +16,7 @@ android.api = 36
 android.minapi = 24
 android.ndk = 28c
 android.ndk_api = 24
-android.archs = arm64-v8a, armeabi-v7a
+android.archs = arm64-v8a
 android.accept_sdk_license = True
 
 # Android 11+ da ovoz tanish xizmatini topish uchun kerak (extra_manifest.xml)
